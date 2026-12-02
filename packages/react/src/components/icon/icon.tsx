@@ -52,6 +52,7 @@ import {
     ClipboardPlus,
     Clock,
     ClockExclamationPoint,
+    ClockPlus,
     CloudSync,
     Contact,
     CornerDownRight,
@@ -100,6 +101,7 @@ import {
     Lock,
     LogIn,
     LogOut,
+    LucideRotateCwFadingClock,
     Mail,
     MailPlus,
     MapPin,
@@ -183,6 +185,7 @@ import {
     X,
 } from 'lucide-react';
 import AlertFilled from '../../icons/alert-filled.svg';
+import ClockOff from '../../icons/clock-off.svg';
 import WarningFilled from '../../icons/warning-filled.svg';
 import Equisoft from '../../logos/logo-equisoft-ico.svg';
 
@@ -232,6 +235,9 @@ const iconMapping = {
     clipboardPlus: ClipboardPlus,
     clock: Clock,
     clockExclamationPoint: ClockExclamationPoint,
+    clockOff: ClockOff,
+    clockPlus: ClockPlus,
+    clockRotateCwFading: LucideRotateCwFadingClock,
     cloudSync: CloudSync,
     contact: Contact,
     copy: Copy,
