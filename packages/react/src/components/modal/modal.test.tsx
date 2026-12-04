@@ -110,10 +110,8 @@ describe('Modal', () => {
         });
     });
 
-    it.each([
-        { input: 'mouse', focusVisible: false },
-        { input: 'keyboard', focusVisible: true },
-    ])('restores focus and tooltip after opening with $input', async ({ input, focusVisible }) => {
+    it('restores focus without reopening tooltip after mouse activation', async () => {
+        const focusVisible = false;
         const user = userEvent.setup();
         let focusWhenClosed: Element | null = null;
         const onAfterClose = jest.fn(() => {
@@ -144,15 +142,9 @@ describe('Modal', () => {
         jest.spyOn(trigger, 'matches')
             .mockImplementation((selector) => (selector === ':focus-visible' ? focusVisible : matches(selector)));
 
-        if (input === 'keyboard') {
-            await user.tab();
-            expect(tooltip).toBeVisible();
-            await user.keyboard('{Enter}');
-        } else {
-            await user.hover(trigger);
-            expect(tooltip).toBeVisible();
-            await user.click(trigger);
-        }
+        await user.hover(trigger);
+        expect(tooltip).toBeVisible();
+        await user.click(trigger);
 
         expect(screen.getByRole('dialog')).toHaveFocus();
         expect(tooltip).not.toBeVisible();
@@ -164,11 +156,56 @@ describe('Modal', () => {
         expect(focus).toHaveBeenLastCalledWith({ focusVisible });
         expect(onAfterClose).toHaveBeenCalledTimes(1);
         expect(focusWhenClosed).toBe(trigger);
-        if (focusVisible) {
-            expect(tooltip).toBeVisible();
-        } else {
-            expect(tooltip).not.toBeVisible();
-        }
+        expect(tooltip).not.toBeVisible();
+    });
+
+    it('restores focus and reopens tooltip after keyboard activation', async () => {
+        const focusVisible = true;
+        const user = userEvent.setup();
+        let focusWhenClosed: Element | null = null;
+        const onAfterClose = jest.fn(() => {
+            focusWhenClosed = document.activeElement;
+        });
+        const TestComponent = (): ReactElement => {
+            const [isOpen, setIsOpen] = useState(false);
+            return (
+                <>
+                    <Tooltip label="Open details">
+                        <button type="button" onClick={() => setIsOpen(true)}>Open modal</button>
+                    </Tooltip>
+                    <Modal
+                        {...defaultTestProps}
+                        isOpen={isOpen}
+                        onRequestClose={() => setIsOpen(false)}
+                        onAfterClose={onAfterClose}
+                    />
+                </>
+            );
+        };
+        renderWithProviders(<TestComponent />, 'desktop');
+        const trigger = screen.getByRole('button', { name: 'Open modal' });
+        const tooltip = screen.getByTestId('tooltip-content-container');
+        const focus = jest.spyOn(trigger, 'focus');
+        const matches = trigger.matches.bind(trigger);
+        // JSDOM does not distinguish pointer focus from keyboard focus.
+        jest.spyOn(trigger, 'matches')
+            .mockImplementation((selector) => (selector === ':focus-visible' ? focusVisible : matches(selector)));
+
+        await user.tab();
+        expect(tooltip).toBeVisible();
+        await user.keyboard('{Enter}');
+
+        expect(screen.getByRole('dialog')).toHaveFocus();
+        expect(tooltip).not.toBeVisible();
+
+        await user.keyboard('{Escape}');
+
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(trigger).toHaveFocus();
+        expect(focus).toHaveBeenLastCalledWith({ focusVisible });
+        expect(onAfterClose).toHaveBeenCalledTimes(1);
+        expect(focusWhenClosed).toBe(trigger);
+        expect(tooltip).toBeVisible();
     });
 
     it('preserves and restores focus inside an isolated design system', async () => {
