@@ -27,7 +27,7 @@ import { useDeviceContext } from '../device-context-provider';
 import { Icon, type IconName } from '../icon';
 import { ListItem } from './list-item';
 import { listboxClasses } from './listbox-classes';
-import { findOptionsByValue } from './utils';
+import { findOptionByValue, findOptionsByValue, findOptionsByValueInOrder, optionsAreEqual } from './utils';
 
 const OptionIcon = styled(Icon)`
     flex-shrink: 0;
@@ -274,11 +274,21 @@ export const Listbox: ForwardRefExoticComponent<ListboxProps & RefAttributes<Lis
         elements: allOptions,
         initialElement: findOptionsByValue(allOptions, focusedValue)[0],
         predicate: optionPredicate,
+        areEqual: optionsAreEqual,
     });
 
-    const [selectedOptions, setSelectedOptions] = useState<ListboxOption[]>(
-        () => findOptionsByValue(allOptions, value ?? defaultValue),
+    const [storedSelectedOptions, setSelectedOptions] = useState<ListboxOption[]>(
+        () => findOptionsByValueInOrder(allOptions, value ?? defaultValue),
     );
+    const selectedOptions: ListboxOption[] = useMemo(
+        () => storedSelectedOptions.map((selected) => findOptionByValue(allOptions, selected.value) ?? selected),
+        [storedSelectedOptions, allOptions],
+    );
+
+    const hasStaleSelection = selectedOptions.some((option, index) => option !== storedSelectedOptions[index]);
+    if (hasStaleSelection) {
+        setSelectedOptions(selectedOptions);
+    }
 
     const focusFirstSelectedOrFirst = useCallback(() => {
         const firstSelected: ListboxOption = selectedOptions[0];
@@ -375,7 +385,7 @@ export const Listbox: ForwardRefExoticComponent<ListboxProps & RefAttributes<Lis
     const [previousValue, setPreviousValue] = useState<Value | undefined>(value);
 
     if (value !== previousValue) {
-        setSelectedOptions(findOptionsByValue(allOptions, value));
+        setSelectedOptions(findOptionsByValueInOrder([...allOptions, ...storedSelectedOptions], value));
         setPreviousValue(value);
     }
 
@@ -411,9 +421,11 @@ export const Listbox: ForwardRefExoticComponent<ListboxProps & RefAttributes<Lis
 
                 if (optionPredicate(option)) {
                     if (option !== focusedOption) {
+                        if (keyboardNav) {
+                            containerRef.current?.focus({ preventScroll: true });
+                        }
                         setFocusedOption(option);
                         onFocusChange?.(option);
-                        containerRef.current?.focus({ preventScroll: true });
                     }
 
                     if (multiselect) {

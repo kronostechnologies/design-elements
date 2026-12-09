@@ -29,12 +29,12 @@ import { stripDiacritics } from '../../utils/string';
 import { IconButton } from '../buttons';
 import { useDeviceContext } from '../device-context-provider';
 import { FieldContainer } from '../field-container';
+import { type RequiredLabelProps } from '../label/label';
 import { Listbox, ListboxOption } from '../listbox';
 import { ListboxTag, TagValue } from '../listbox/listbox-tag';
-import { type ToggletipProps } from '../toggletip';
-import { type TooltipProps } from '../tooltip';
 import {
-    addUniqueOption, createCustomOption,
+    addUniqueOption,
+    createCustomOption,
     findOptionsByValue,
     getDefaultOptions,
     getJoinedValues,
@@ -42,10 +42,12 @@ import {
     getValueAsString,
     getValueAsStringArray,
     isOptionEnabled,
-    isOptionSelected, optionsAreEqual,
+    isOptionSelected,
+    optionsAreEqualIgnoringCase,
     removeOption,
 } from '../listbox/utils';
-import { type RequiredLabelProps } from '../label/label';
+import { type ToggletipProps } from '../toggletip';
+import { type TooltipProps } from '../tooltip';
 
 type Value = string | string[];
 
@@ -525,7 +527,7 @@ export const Combobox: FC<ComboboxProps> = ({
         toggleSelectedElements: toggleSelectedOptions,
         revertPreviousSelectedElement: revertPreviousSelectedOption,
     } = useListSelect<ComboboxOption>(
-        optionsAreEqual,
+        optionsAreEqualIgnoringCase,
         () => initialSelectedOptions,
         multiselect,
     );
