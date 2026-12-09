@@ -53,6 +53,16 @@ describe('Listbox', () => {
     });
 
     describe('option selection', () => {
+        it('clicking an option keeps it focused when not focusable with keyboard navigation', async () => {
+            const user = userEvent.setup();
+            renderWithProviders(<Listbox options={options} focusable={false} keyboardNav />);
+
+            await user.click(screen.getByTestId('listitem-optionC'));
+
+            const optionC = screen.getByTestId('listitem-optionC');
+            expect(screen.getByRole('listbox')).toHaveAttribute('aria-activedescendant', optionC.id);
+        });
+
         it('clicking an option selects it', async () => {
             const user = userEvent.setup();
             renderWithProviders(<Listbox options={options} />);
@@ -464,6 +474,16 @@ describe('Listbox', () => {
             expect(listbox).toHaveAttribute('aria-activedescendant', optionB.id);
             expect(optionA).toHaveAttribute('aria-selected', 'true');
             expect(optionB).toHaveAttribute('aria-selected', 'false');
+        });
+
+        it('keeps the selection when options are replaced with new objects', async () => {
+            const user = userEvent.setup();
+            const { rerender } = renderWithProviders(<Listbox options={options} />);
+            await user.click(screen.getByTestId('listitem-optionB'));
+
+            rerender(<Listbox options={options.map((option) => ({ ...option }))} />);
+
+            expect(screen.getByTestId('listitem-optionB')).toHaveAttribute('aria-selected', 'true');
         });
     });
 

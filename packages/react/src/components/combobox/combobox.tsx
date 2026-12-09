@@ -42,7 +42,7 @@ import {
     getValueAsString,
     getValueAsStringArray,
     isOptionEnabled,
-    isOptionSelected, optionsAreEqual,
+    isOptionSelected, optionsAreEqualIgnoringCase,
     removeOption,
 } from '../listbox/utils';
 import { type RequiredLabelProps } from '../label/label';
@@ -525,7 +525,7 @@ export const Combobox: FC<ComboboxProps> = ({
         toggleSelectedElements: toggleSelectedOptions,
         revertPreviousSelectedElement: revertPreviousSelectedOption,
     } = useListSelect<ComboboxOption>(
-        optionsAreEqual,
+        optionsAreEqualIgnoringCase,
         () => initialSelectedOptions,
         multiselect,
     );

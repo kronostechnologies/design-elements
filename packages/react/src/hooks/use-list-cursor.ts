@@ -15,6 +15,7 @@ interface UseListCursorRequest<T> {
     initialElement?: T;
     predicate?: (element: T) => boolean;
     wrapAround?: boolean;
+    areEqual?: (element: T, elementToCompare: T) => boolean;
 }
 
 export function useListCursor<TElement>({
@@ -22,8 +23,13 @@ export function useListCursor<TElement>({
     initialElement,
     predicate = () => true,
     wrapAround = false,
+    areEqual,
 }: UseListCursorRequest<TElement>): UseListCursorResponse<TElement> {
     const [selectedElement, setSelectedElement] = useState<TElement | undefined>(initialElement);
+
+    if (areEqual && selectedElement !== undefined && !elements.includes(selectedElement)) {
+        setSelectedElement(elements.find((element) => areEqual(element, selectedElement)));
+    }
 
     const selectFirst: () => TElement | undefined = useCallback(() => {
         const firstElement = findFirstElement(elements, predicate);

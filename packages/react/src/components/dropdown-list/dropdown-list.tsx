@@ -17,10 +17,12 @@ import { isLetterOrNumber } from '../../utils/regex';
 import { useDeviceContext } from '../device-context-provider';
 import { FieldContainer } from '../field-container';
 import { Icon, type IconName } from '../icon';
+import { RequiredLabelProps } from '../label/label';
 import { Listbox, type ListboxOption } from '../listbox';
 import { ListboxTag, TagValue } from '../listbox/listbox-tag';
 import {
     disableNonSelectedOptions,
+    findOptionByValue,
     findOptionsByValue,
     getDefaultOptions,
     getJoinedValues,
@@ -28,10 +30,10 @@ import {
     getOptionLabel,
     getSelectedOptionValues,
     isOptionEnabled,
+    optionsAreEqual,
 } from '../listbox/utils';
 import { type ToggletipProps } from '../toggletip';
 import { type TooltipProps } from '../tooltip';
-import { RequiredLabelProps } from '../label/label';
 
 interface TextboxProps {
     $disabled?: boolean;
@@ -259,9 +261,15 @@ export const DropdownList: FC<DropdownListProps<boolean | undefined>> = ({
     } = useDropdown<HTMLInputElement>({ open, width: 'reference' });
     const rootElement = getRootElement(shadowRoot);
 
-    const [selectedOptions, setSelectedOptions] = useState<DropdownListOption[] | undefined>(
-        () => getDefaultOptions(value ?? defaultValue, providedOptions, multiselect, true),
+    const [selectedValues, setSelectedValues] = useState<string[] | undefined>(
+        () => getSelectedOptionValues(getDefaultOptions(value ?? defaultValue, providedOptions, multiselect, true)),
     );
+    const selectedOptions = useMemo(
+        () => selectedValues?.flatMap((selectedValue) => findOptionByValue(providedOptions, selectedValue) ?? []),
+        [selectedValues, providedOptions],
+    );
+
+    const selectedOption = selectedOptions?.[0];
 
     const options = useMemo(() => {
         const isMaxSelectableOptionsReached = multiselect
@@ -279,7 +287,7 @@ export const DropdownList: FC<DropdownListProps<boolean | undefined>> = ({
     function toggleOptionSelection(option: DropdownListOption, forceSelected?: boolean): void {
         const newSelectedOptions = getNewOptionSelection(option, selectedOptions, forceSelected);
 
-        setSelectedOptions(newSelectedOptions);
+        setSelectedValues(getSelectedOptionValues(newSelectedOptions));
         onChange?.(newSelectedOptions);
     }
 
@@ -306,13 +314,14 @@ export const DropdownList: FC<DropdownListProps<boolean | undefined>> = ({
         elements: options,
         initialElement: getLastSelectedOption(selectedOptions),
         predicate: isOptionEnabled,
+        areEqual: optionsAreEqual,
     });
 
     const [previousValue, setPreviousValue] = useState<Value | undefined>(value);
 
     if (value !== previousValue) {
         const newOptions = findOptionsByValue(options, value);
-        setSelectedOptions(newOptions);
+        setSelectedValues(getSelectedOptionValues(newOptions));
         setFocusedOption(newOptions[0]);
         setPreviousValue(value);
     }
@@ -332,24 +341,24 @@ export const DropdownList: FC<DropdownListProps<boolean | undefined>> = ({
     }, [onClose]);
 
     const selectOption: (option: DropdownListOption) => void = useCallback((option) => {
-        setSelectedOptions([option]);
+        setSelectedValues([option.value]);
         onChange?.(option);
-    }, [onChange, setSelectedOptions]);
+    }, [onChange]);
 
     const handleClickOutside: () => void = useCallback(() => {
         if (open) {
-            if (focusedOption && focusedOption !== selectedOptions?.[0] && !multiselect) {
+            if (focusedOption && !optionsAreEqual(focusedOption, selectedOption) && !multiselect) {
                 selectOption(focusedOption);
             }
             closeListbox();
         }
-    }, [closeListbox, focusedOption, open, selectedOptions, multiselect, selectOption]);
+    }, [closeListbox, focusedOption, open, selectedOption, multiselect, selectOption]);
 
     useClickOutside([textboxRef.current, listboxRef.current], handleClickOutside);
 
     function handleTextboxBlur(event: FocusEvent): void {
         if (open && event.relatedTarget !== listboxRef.current) {
-            if (focusedOption && focusedOption !== selectedOptions?.[0] && !multiselect) {
+            if (focusedOption && !optionsAreEqual(focusedOption, selectedOption) && !multiselect) {
                 selectOption(focusedOption);
             }
             closeListbox();
@@ -364,11 +373,15 @@ export const DropdownList: FC<DropdownListProps<boolean | undefined>> = ({
         }
     }
 
+    function handleListboxFocusChange(option?: ListboxOption): void {
+        setFocusedOption(findOptionByValue(options, option?.value));
+    }
+
     function handleListboxOptionClick(option: DropdownListOption): void {
         if (multiselect) {
             toggleOptionSelection(option);
         } else {
-            if (option !== selectedOptions?.[0]) {
+            if (!optionsAreEqual(option, selectedOption)) {
                 selectOption(option);
             }
 
@@ -434,10 +447,10 @@ export const DropdownList: FC<DropdownListProps<boolean | undefined>> = ({
                 if (!open) {
                     openListbox();
                 } else {
-                    if (focusedOption && focusedOption !== selectedOptions?.[0]) {
+                    if (focusedOption) {
                         if (multiselect) {
                             toggleOptionSelection(focusedOption);
-                        } else {
+                        } else if (!optionsAreEqual(focusedOption, selectedOption)) {
                             selectOption(focusedOption);
                         }
                     }
@@ -575,6 +588,7 @@ export const DropdownList: FC<DropdownListProps<boolean | undefined>> = ({
                     focusable={false}
                     focusedValue={focusedOption?.value}
                     id={`${id}_listbox`}
+                    onFocusChange={handleListboxFocusChange}
                     onOptionClick={handleListboxOptionClick}
                     options={options}
                     value={getSelectedOptionValues(selectedOptions)}

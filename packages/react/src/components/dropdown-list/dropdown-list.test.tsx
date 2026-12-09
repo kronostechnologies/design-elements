@@ -170,6 +170,15 @@ describe('Dropdown list', () => {
             expect(screen.getByTestId('input')).toHaveValue('qc');
         });
 
+        it('has no selected value when every option is disabled', () => {
+            const disabledOptions = provinces.map((option) => ({ ...option, disabled: true }));
+
+            renderWithProviders(<DropdownList options={disabledOptions} />);
+
+            expect(screen.getByTestId('input')).toHaveValue('');
+            expect(screen.getByTestId('textbox')).toHaveTextContent('');
+        });
+
         it('the corresponding option is selected and focused when expanding the listbox', async () => {
             const user = userEvent.setup();
             renderWithProviders(<DropdownList options={provinces} defaultValue="qc" />);
@@ -276,6 +285,24 @@ describe('Dropdown list', () => {
             });
         });
 
+        it('keeps navigating with arrow keys after unselecting at the max selectable options', async () => {
+            const user = userEvent.setup();
+            renderWithProviders(
+                <DropdownList options={provinces} defaultOpen multiselect maxSelectableOptions={2} />,
+            );
+            await clickDropdownListOption('listitem-on');
+            await clickDropdownListOption('listitem-qc');
+            await clickDropdownListOption('listitem-on');
+
+            screen.getByTestId('textbox').focus();
+            await user.keyboard('{ArrowDown}');
+
+            expect(screen.getByRole('combobox')).toHaveAttribute(
+                'aria-activedescendant',
+                expect.stringContaining('_pe'),
+            );
+        });
+
         it('selected options are not disabled when max number of selectable options is reached', async () => {
             renderWithProviders(
                 <DropdownList options={provinces} defaultOpen multiselect maxSelectableOptions={2} />,
@@ -379,6 +406,181 @@ describe('Dropdown list', () => {
             await clickDropdownListOption('listitem-qc');
 
             expect(callback).toHaveBeenCalledWith({ value: 'qc', label: 'Quebec' });
+        });
+
+        it('callback is not fired when pressing Enter on the already selected option', async () => {
+            const user = userEvent.setup();
+            const callback = jest.fn();
+            renderWithProviders(
+                <DropdownList options={provinces} onChange={callback} defaultValue="qc" defaultOpen />,
+            );
+
+            screen.getByTestId('textbox').focus();
+            await user.keyboard('{Enter}');
+
+            expect(callback).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            { value: 'qc' },
+            { defaultValue: 'qc' },
+        ])('refreshes the selected label while closed with %o', ({ value, defaultValue }) => {
+            const callback = jest.fn();
+            const { rerender } = renderWithProviders(
+                <DropdownList options={provinces} onChange={callback} value={value} defaultValue={defaultValue} />,
+            );
+            const refreshedOptions = [{ value: 'qc', label: 'Updated Quebec' }];
+
+            rerender(
+                <DropdownList
+                    options={refreshedOptions}
+                    onChange={callback}
+                    value={value}
+                    defaultValue={defaultValue}
+                />,
+            );
+
+            expect(screen.getByTestId('textbox')).toHaveTextContent('Updated Quebec');
+            expect(screen.getByTestId('input')).toHaveValue('qc');
+            expect(callback).not.toHaveBeenCalled();
+        });
+
+        it('refreshes selected tags without changing their values or emitting onChange at the selection limit', () => {
+            const callback = jest.fn();
+            const { rerender } = renderWithProviders(
+                <DropdownList
+                    options={provinces}
+                    onChange={callback}
+                    defaultValue={['bc', 'qc']}
+                    multiselect
+                    maxSelectableOptions={2}
+                    defaultOpen
+                />,
+            );
+            const refreshedOptions = provinces.map((option) => ({
+                ...option,
+                label: `${option.label} refreshed`,
+            }));
+
+            rerender(
+                <DropdownList
+                    options={refreshedOptions}
+                    onChange={callback}
+                    defaultValue={['bc', 'qc']}
+                    multiselect
+                    maxSelectableOptions={2}
+                    defaultOpen
+                />,
+            );
+
+            expect(screen.getByTestId('listboxtag-bc')).toHaveTextContent('British Columbia refreshed');
+            expect(screen.getByTestId('listboxtag-qc')).toHaveTextContent('Quebec refreshed');
+            expect(screen.getByTestId('input')).toHaveValue('bc|qc');
+            expect(screen.getByTestId('listitem-sk')).toHaveAttribute('aria-disabled', 'true');
+            expect(callback).not.toHaveBeenCalled();
+        });
+
+        describe('after refreshing options', () => {
+            interface SetupResult {
+                user: ReturnType<typeof userEvent.setup>;
+                callback: jest.Mock;
+                refreshedOptions: typeof provinces;
+            }
+
+            function setup(): SetupResult {
+                const user = userEvent.setup();
+                const callback = jest.fn();
+                const { rerender } = renderWithProviders(
+                    <DropdownList options={provinces} onChange={callback} defaultValue="qc" defaultOpen />,
+                );
+                const refreshedOptions = provinces.map((option) => ({ ...option }));
+                rerender(<DropdownList options={refreshedOptions} onChange={callback} defaultValue="qc" defaultOpen />);
+                screen.getByTestId('textbox').focus();
+
+                return { user, callback, refreshedOptions };
+            }
+
+            it('does not call onChange when confirming the selected value with Enter', async () => {
+                const { user, callback } = setup();
+
+                await user.keyboard('{Enter}');
+
+                expect(callback).not.toHaveBeenCalled();
+                expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+                expect(screen.getByTestId('input')).toHaveValue('qc');
+            });
+
+            it('does not call onChange when blurring with the selected value focused', async () => {
+                const { user, callback } = setup();
+
+                await user.tab();
+
+                expect(callback).not.toHaveBeenCalled();
+                expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+                expect(screen.getByTestId('input')).toHaveValue('qc');
+            });
+
+            it('does not call onChange when clicking outside with the selected value focused', async () => {
+                const { user, callback } = setup();
+
+                await user.click(document.body);
+
+                expect(callback).not.toHaveBeenCalled();
+                expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+                expect(screen.getByTestId('input')).toHaveValue('qc');
+            });
+
+            it('does not call onChange when clicking the selected option', async () => {
+                const { user, callback } = setup();
+
+                await user.click(screen.getByTestId('listitem-qc'));
+
+                expect(callback).not.toHaveBeenCalled();
+                expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+                expect(screen.getByTestId('input')).toHaveValue('qc');
+            });
+
+            it('calls onChange when confirming a different value with Enter', async () => {
+                const { user, callback, refreshedOptions } = setup();
+
+                await user.keyboard('{ArrowDown}{Enter}');
+
+                expect(callback).toHaveBeenCalledTimes(1);
+                expect(callback).toHaveBeenCalledWith(refreshedOptions.find((option) => option.value === 'sk'));
+                expect(screen.getByTestId('input')).toHaveValue('sk');
+            });
+
+            it('calls onChange when blurring with a different value focused', async () => {
+                const { user, callback, refreshedOptions } = setup();
+
+                await user.keyboard('{ArrowDown}');
+                await user.tab();
+
+                expect(callback).toHaveBeenCalledTimes(1);
+                expect(callback).toHaveBeenCalledWith(refreshedOptions.find((option) => option.value === 'sk'));
+                expect(screen.getByTestId('input')).toHaveValue('sk');
+            });
+
+            it('calls onChange when clicking outside with a different value focused', async () => {
+                const { user, callback, refreshedOptions } = setup();
+
+                await user.keyboard('{ArrowDown}');
+                await user.click(document.body);
+
+                expect(callback).toHaveBeenCalledTimes(1);
+                expect(callback).toHaveBeenCalledWith(refreshedOptions.find((option) => option.value === 'sk'));
+                expect(screen.getByTestId('input')).toHaveValue('sk');
+            });
+
+            it('calls onChange when clicking a different option', async () => {
+                const { user, callback, refreshedOptions } = setup();
+
+                await user.click(screen.getByTestId('listitem-sk'));
+
+                expect(callback).toHaveBeenCalledTimes(1);
+                expect(callback).toHaveBeenCalledWith(refreshedOptions.find((option) => option.value === 'sk'));
+                expect(screen.getByTestId('input')).toHaveValue('sk');
+            });
         });
     });
 
@@ -572,6 +774,99 @@ describe('Dropdown list', () => {
             await user.keyboard('{Enter}');
 
             expect(screen.getByTestId('input')).toHaveValue('ab');
+        });
+
+        it('Enter unselects option when list is multiselect', async () => {
+            const user = userEvent.setup();
+            renderWithProviders(
+                <DropdownList options={provinces} defaultValue={['ab', 'bc']} defaultOpen multiselect />,
+            );
+
+            screen.getByTestId('textbox').focus();
+            await user.keyboard('{ArrowUp}');
+            await user.keyboard('{Enter}');
+
+            expect(screen.getByTestId('input')).toHaveValue('bc');
+        });
+
+        it('Enter unselects option after a click when list is multiselect', async () => {
+            const user = userEvent.setup();
+            renderWithProviders(<DropdownList options={provinces} defaultOpen multiselect />);
+
+            await clickDropdownListOption('listitem-qc');
+            screen.getByTestId('textbox').focus();
+            await user.keyboard('{Enter}');
+
+            expect(screen.getByTestId('input')).toHaveValue('');
+        });
+
+        it('keeps keyboard navigation in sync after deselecting when max selectable options was reached', async () => {
+            const user = userEvent.setup();
+            renderWithProviders(
+                <DropdownList
+                    options={provinces}
+                    defaultOpen
+                    multiselect
+                    maxSelectableOptions={2}
+                    defaultValue={['bc', 'qc']}
+                />,
+            );
+
+            screen.getByTestId('textbox').focus();
+
+            await clickDropdownListOption('listitem-bc');
+            await user.keyboard('{ArrowDown}');
+            await user.keyboard('{Enter}');
+
+            expect(screen.getByTestId('input')).toHaveValue('qc|mb');
+        });
+
+        it('keeps keyboard navigation in sync after Enter deselects at max selectable options', async () => {
+            const user = userEvent.setup();
+            renderWithProviders(
+                <DropdownList
+                    options={provinces}
+                    defaultOpen
+                    multiselect
+                    maxSelectableOptions={2}
+                    defaultValue={['bc', 'qc']}
+                />,
+            );
+
+            screen.getByTestId('textbox').focus();
+
+            await user.keyboard('{Enter}');
+            await user.keyboard('{ArrowUp}');
+            await user.keyboard('{Enter}');
+
+            expect(screen.getByTestId('input')).toHaveValue('bc|pe');
+        });
+
+        it('clears the focused option when it is removed from the options', () => {
+            const { rerender } = renderWithProviders(
+                <DropdownList options={provinces} defaultOpen defaultValue="qc" />,
+            );
+
+            const optionsWithoutQc = provinces.filter((option) => option.value !== 'qc');
+
+            rerender(
+                <DropdownList options={optionsWithoutQc} defaultOpen defaultValue="qc" />,
+            );
+
+            expect(screen.getByTestId('textbox')).not.toHaveAttribute('aria-activedescendant');
+        });
+
+        it('keeps focus on the textbox after clicking an option when list is multiselect', async () => {
+            const user = userEvent.setup();
+            renderWithProviders(<DropdownList options={provinces} multiselect />);
+            await user.click(screen.getByTestId('textbox'));
+
+            await clickDropdownListOption('listitem-qc');
+            await user.keyboard('{ArrowDown}');
+            await user.keyboard('{Enter}');
+
+            expect(screen.getByTestId('textbox')).toHaveFocus();
+            expect(screen.getByTestId('input')).toHaveValue('qc|sk');
         });
     });
 
