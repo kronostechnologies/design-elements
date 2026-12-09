@@ -37,10 +37,10 @@
     "uuid": "14.0.3"
   },
   "devDependencies": {
-    "@babel/core": "7.29.16",
-    "@babel/plugin-transform-react-display-name": "7.29.7",
-    "@babel/preset-env": "7.29.14",
-    "@babel/preset-react": "7.29.7",
+    "@babel/core": "8.1.5",
+    "@babel/plugin-transform-react-display-name": "8.1.5",
+    "@babel/preset-env": "8.1.5",
+    "@babel/preset-react": "8.1.5",
     "@equisoft/eslint-config": "7.0.0",
     "@equisoft/eslint-config-typescript-react": "7.0.0",
     "@equisoft/jest-utils": "1.8.6",
