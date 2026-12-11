@@ -27,7 +27,7 @@ import { useDeviceContext } from '../device-context-provider';
 import { Icon, type IconName } from '../icon';
 import { ListItem } from './list-item';
 import { listboxClasses } from './listbox-classes';
-import { findOptionsByValue } from './utils';
+import { findOptionsByValue, getSelectedOptionValues, optionsAreEqual } from './utils';
 
 const OptionIcon = styled(Icon)`
     flex-shrink: 0;
@@ -274,11 +274,20 @@ export const Listbox: ForwardRefExoticComponent<ListboxProps & RefAttributes<Lis
         elements: allOptions,
         initialElement: findOptionsByValue(allOptions, focusedValue)[0],
         predicate: optionPredicate,
+        areEqual: optionsAreEqual,
     });
 
-    const [selectedOptions, setSelectedOptions] = useState<ListboxOption[]>(
-        () => findOptionsByValue(allOptions, value ?? defaultValue),
+    const [selectedValues, setSelectedValues] = useState<string[]>(
+        () => getSelectedOptionValues(findOptionsByValue(allOptions, value ?? defaultValue)) ?? [],
     );
+    const selectedOptions: ListboxOption[] = useMemo(
+        () => selectedValues.flatMap((selectedValue) => findOptionsByValue(allOptions, selectedValue)),
+        [selectedValues, allOptions],
+    );
+
+    function setSelectedOptions(newSelectedOptions: ListboxOption[]): void {
+        setSelectedValues(getSelectedOptionValues(newSelectedOptions) ?? []);
+    }
 
     const focusFirstSelectedOrFirst = useCallback(() => {
         const firstSelected: ListboxOption = selectedOptions[0];
@@ -411,9 +420,11 @@ export const Listbox: ForwardRefExoticComponent<ListboxProps & RefAttributes<Lis
 
                 if (optionPredicate(option)) {
                     if (option !== focusedOption) {
+                        if (keyboardNav) {
+                            containerRef.current?.focus({ preventScroll: true });
+                        }
                         setFocusedOption(option);
                         onFocusChange?.(option);
-                        containerRef.current?.focus({ preventScroll: true });
                     }
 
                     if (multiselect) {
