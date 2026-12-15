@@ -33,7 +33,7 @@ const products: NavItemProps[] = [
         href: 'plan',
         label: 'Equisoft/plan',
         description: 'Way to long app description to bust the max-width limit of the dropdown',
-        lozenge: 'Discover',
+        lozenge: { label: 'Discover', variant: 'discovery' },
     },
     {
         value: 'analyze',

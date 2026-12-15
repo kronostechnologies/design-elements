@@ -2,7 +2,9 @@ import { type FC } from 'react';
 import styled from 'styled-components';
 import { type DeviceContextProps } from '../../device-context-provider/device-context-provider';
 import { Icon, type IconName } from '../../icon';
-import { Lozenge } from '../../lozenge';
+import { Lozenge, type LozengeProps } from '../../lozenge';
+
+export type ItemLozengeProps = Omit<LozengeProps, 'className'> & { label: string };
 
 export interface ItemContentProps {
     device: DeviceContextProps;
@@ -10,7 +12,7 @@ export interface ItemContentProps {
     description?: string;
     iconName?: IconName;
     label: string;
-    lozenge?: string;
+    lozenge?: string | ItemLozengeProps;
 }
 
 const StyledIcon = styled(Icon)`
@@ -84,7 +86,12 @@ export const ItemContent: FC<ItemContentProps> = ({
         <LabelContainer $device={device} $smallLabel={smallLabel}>
             <StyledDiv>
                 <StyledSpan>{label}</StyledSpan>
-                {lozenge && <StyledLozenge>{lozenge}</StyledLozenge>}
+                {typeof lozenge === 'string' && lozenge && <StyledLozenge>{lozenge}</StyledLozenge>}
+                {typeof lozenge === 'object' && lozenge && (
+                    <StyledLozenge variant={lozenge.variant} icon={lozenge.icon} subtle={lozenge.subtle}>
+                        {lozenge.label}
+                    </StyledLozenge>
+                )}
             </StyledDiv>
             { description && <Description $device={device}>{description}</Description> }
         </LabelContainer>

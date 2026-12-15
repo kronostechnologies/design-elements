@@ -14,4 +14,19 @@ describe('NavItem', () => {
 
         expect(screen.getByTestId('screen-reader-text')).toBeInTheDocument();
     });
+
+    it('renders a string lozenge', () => {
+        renderWithProviders(<NavItem value="test" href="test" label="Item" lozenge="New" />);
+
+        expect(screen.getByText('New')).toBeInTheDocument();
+    });
+
+    it('renders a lozenge from props with its icon', () => {
+        renderWithProviders(
+            <NavItem value="test" href="test" label="Item" lozenge={{ label: 'Beta', icon: 'info' }} />,
+        );
+
+        expect(screen.getByText('Beta')).toBeInTheDocument();
+        expect(screen.getByTestId('lozenge-icon')).toBeInTheDocument();
+    });
 });
