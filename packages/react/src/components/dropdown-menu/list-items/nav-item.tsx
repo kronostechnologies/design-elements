@@ -7,6 +7,7 @@ import { useDeviceContext } from '../../device-context-provider';
 import { type DeviceContextProps } from '../../device-context-provider/device-context-provider';
 import { ExternalLink } from '../../external-link';
 import { type IconName } from '../../icon';
+import type { LozengeProps } from '../../lozenge';
 import { ScreenReaderOnlyText } from '../../screen-reader-only-text';
 import { ItemContent } from './item-content';
 
@@ -16,7 +17,7 @@ export interface NavItemProps {
     description?: string;
     iconName?: IconName;
     label?: string;
-    lozenge?: string;
+    lozenge?: LozengeProps | string;
     end?: boolean;
     isExternalLink?: boolean;
     isHtmlLink?: boolean;
