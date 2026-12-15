@@ -2,7 +2,7 @@ import { type FC } from 'react';
 import styled from 'styled-components';
 import { type DeviceContextProps } from '../../device-context-provider/device-context-provider';
 import { Icon, type IconName } from '../../icon';
-import { Lozenge } from '../../lozenge';
+import { Lozenge, type LozengeProps } from '../../lozenge';
 
 export interface ItemContentProps {
     device: DeviceContextProps;
@@ -10,7 +10,7 @@ export interface ItemContentProps {
     description?: string;
     iconName?: IconName;
     label: string;
-    lozenge?: string;
+    lozenge?: LozengeProps | string;
 }
 
 const StyledIcon = styled(Icon)`
@@ -78,17 +78,21 @@ export const ItemContent: FC<ItemContentProps> = ({
     label,
     lozenge,
     smallLabel = false,
-}) => (
-    <>
-        { iconName && <StyledIcon size="22" name={iconName} /> }
-        <LabelContainer $device={device} $smallLabel={smallLabel}>
-            <StyledDiv>
-                <StyledSpan>{label}</StyledSpan>
-                {lozenge && <StyledLozenge>{lozenge}</StyledLozenge>}
-            </StyledDiv>
-            { description && <Description $device={device}>{description}</Description> }
-        </LabelContainer>
-    </>
-);
+}) => {
+    const lozengeProps: LozengeProps | undefined = typeof lozenge === 'string' ? { label: lozenge } : lozenge;
+    return (
+        <>
+            {iconName && <StyledIcon size="22" name={iconName} />}
+            <LabelContainer $device={device} $smallLabel={smallLabel}>
+                <StyledDiv>
+                    <StyledSpan>{label}</StyledSpan>
+                    {/* eslint-disable-next-line react/jsx-props-no-spreading */}
+                    {lozenge && <StyledLozenge {...lozengeProps} />}
+                </StyledDiv>
+                {description && <Description $device={device}>{description}</Description>}
+            </LabelContainer>
+        </>
+    );
+};
 
 ItemContent.displayName = 'ItemContent';

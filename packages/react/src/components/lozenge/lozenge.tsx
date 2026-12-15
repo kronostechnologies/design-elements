@@ -1,4 +1,4 @@
-import { FunctionComponent, PropsWithChildren } from 'react';
+import { FunctionComponent } from 'react';
 import styled from 'styled-components';
 import { type ResolvedTheme } from '../../themes';
 import { useDeviceContext } from '../device-context-provider';
@@ -54,15 +54,19 @@ const StyledIcon = styled(Icon)<{ $isMobile: boolean }>`
 
 export interface LozengeProps {
     className?: string;
-    variant?: LozengeVariant;
+    /** @deprecated Use `label` instead. */
+    children?: string;
     icon?: IconName;
+    label?: string;
     subtle?: boolean;
+    variant?: LozengeVariant;
 }
 
-export const Lozenge: FunctionComponent<PropsWithChildren<LozengeProps>> = ({
+export const Lozenge: FunctionComponent<LozengeProps> = ({
     children,
     className,
     icon,
+    label,
     variant = 'neutral',
     subtle = false,
 }) => {
@@ -84,7 +88,7 @@ export const Lozenge: FunctionComponent<PropsWithChildren<LozengeProps>> = ({
                 />
             )}
             <TagLabel>
-                {children}
+                {label || children}
             </TagLabel>
         </StyledLozenge>
     );
