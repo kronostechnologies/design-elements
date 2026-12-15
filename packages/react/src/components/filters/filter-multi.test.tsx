@@ -287,6 +287,28 @@ describe('FilterMulti', () => {
             expect(screen.getByText('Option 1')).toBeInTheDocument();
         });
 
+        it('keeps selections that are hidden by the search when selecting other options', async () => {
+            const user = userEvent.setup();
+            const onChange = jest.fn();
+            const fruitOptions: FilterOption[] = [
+                { value: 'apple', label: 'Apple' },
+                { value: 'banana', label: 'Banana' },
+                ...moreThanTenOptions,
+            ];
+            renderWithProviders(
+                <FilterMulti label="Fruits" options={fruitOptions} value={['apple']} onChange={onChange} />,
+            );
+            await openDropdown(user);
+
+            await user.type(screen.getByRole('searchbox'), 'Banana');
+            await user.click(screen.getByRole('option', { name: 'Banana' }));
+            await user.clear(screen.getByRole('searchbox'));
+            await user.type(screen.getByRole('searchbox'), 'Option 2');
+            await user.click(screen.getByRole('option', { name: 'Option 2' }));
+
+            expect(onChange).toHaveBeenLastCalledWith(['apple', 'banana', 'option2']);
+        });
+
         it('clears search when dropdown is closed', async () => {
             const user = userEvent.setup();
             const { baseElement } = renderWithProviders(<FilterMulti label="Status" options={moreThanTenOptions} />);

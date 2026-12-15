@@ -53,6 +53,16 @@ describe('Listbox', () => {
     });
 
     describe('option selection', () => {
+        it('clicking an option keeps it focused when not focusable with keyboard navigation', async () => {
+            const user = userEvent.setup();
+            renderWithProviders(<Listbox options={options} focusable={false} keyboardNav />);
+
+            await user.click(screen.getByTestId('listitem-optionC'));
+
+            const optionC = screen.getByTestId('listitem-optionC');
+            expect(screen.getByRole('listbox')).toHaveAttribute('aria-activedescendant', optionC.id);
+        });
+
         it('clicking an option selects it', async () => {
             const user = userEvent.setup();
             renderWithProviders(<Listbox options={options} />);
@@ -464,6 +474,67 @@ describe('Listbox', () => {
             expect(listbox).toHaveAttribute('aria-activedescendant', optionB.id);
             expect(optionA).toHaveAttribute('aria-selected', 'true');
             expect(optionB).toHaveAttribute('aria-selected', 'false');
+        });
+
+        it('keeps the selection when options are replaced with new objects', async () => {
+            const user = userEvent.setup();
+            const { rerender } = renderWithProviders(<Listbox options={options} />);
+            await user.click(screen.getByTestId('listitem-optionB'));
+
+            rerender(<Listbox options={options.map((option) => ({ ...option }))} />);
+
+            expect(screen.getByTestId('listitem-optionB')).toHaveAttribute('aria-selected', 'true');
+        });
+    });
+
+    describe('options are filtered', () => {
+        it('keeps the selected options that are no longer visible when selecting another option', async () => {
+            const user = userEvent.setup();
+            const onChange = jest.fn();
+            const { rerender } = renderWithProviders(
+                <Listbox options={options} defaultValue={['optionA']} multiselect onChange={onChange} />,
+            );
+
+            const filteredOptions = options.filter((option) => option.value === 'optionB');
+            rerender(<Listbox options={filteredOptions} multiselect onChange={onChange} />);
+            await user.click(screen.getByTestId('listitem-optionB'));
+
+            expect(onChange).toHaveBeenLastCalledWith([
+                expect.objectContaining({ value: 'optionA' }),
+                expect.objectContaining({ value: 'optionB' }),
+            ]);
+        });
+    });
+
+    describe('value prop changes', () => {
+        it('keeps selected options in the value order', async () => {
+            const user = userEvent.setup();
+            const onChange = jest.fn();
+            const { rerender } = renderWithProviders(
+                <Listbox options={options} value={[]} multiselect onChange={onChange} />,
+            );
+            rerender(<Listbox options={options} value={['optionB', 'optionA']} multiselect onChange={onChange} />);
+
+            await user.click(screen.getByTestId('listitem-optionC'));
+
+            expect(onChange).toHaveBeenLastCalledWith([options[1], options[0], options[2]]);
+        });
+    });
+
+    describe('options are refreshed then filtered', () => {
+        it('keeps the latest metadata of a selected option that is no longer visible', async () => {
+            const user = userEvent.setup();
+            const onChange = jest.fn();
+            const { rerender } = renderWithProviders(
+                <Listbox options={options} defaultValue={['optionA']} multiselect onChange={onChange} />,
+            );
+            const refreshedOptionA = { ...options[0], label: 'Updated A' };
+            rerender(<Listbox options={[refreshedOptionA, options[1]]} multiselect onChange={onChange} />);
+
+            rerender(<Listbox options={[options[1]]} multiselect onChange={onChange} />);
+            await user.click(screen.getByTestId('listitem-optionB'));
+
+            expect(onChange).toHaveBeenLastCalledWith([refreshedOptionA, options[1]]);
         });
     });
 

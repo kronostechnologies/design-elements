@@ -5,9 +5,16 @@ type Value = string | string[];
 
 export function optionsAreEqual<T extends HasValue>(
     option: T,
-    optionToCompare: T,
+    optionToCompare: T | undefined,
 ): boolean {
-    return option.value?.toLowerCase() === optionToCompare.value?.toLowerCase();
+    return optionToCompare !== undefined && option.value === optionToCompare.value;
+}
+
+export function optionsAreEqualIgnoringCase<T extends HasValue>(
+    option: T,
+    optionToCompare: T | undefined,
+): boolean {
+    return optionToCompare !== undefined && option.value.toLowerCase() === optionToCompare.value.toLowerCase();
 }
 
 export function addUniqueOption<T extends HasValue>(
@@ -18,7 +25,7 @@ export function addUniqueOption<T extends HasValue>(
         return [newOption];
     }
 
-    return unique([...options, newOption], optionsAreEqual);
+    return unique([...options, newOption], optionsAreEqualIgnoringCase);
 }
 
 export function removeOption<T extends HasValue>(
@@ -29,7 +36,7 @@ export function removeOption<T extends HasValue>(
         return [];
     }
 
-    return options.filter((option) => !optionsAreEqual(option, optionToRemove));
+    return options.filter((option) => !optionsAreEqualIgnoringCase(option, optionToRemove));
 }
 
 export function isOptionEnabled<T extends { disabled?: boolean }>(option: T): boolean {
@@ -45,13 +52,23 @@ export function disableNonSelectedOptions<T extends { disabled?: boolean, value:
     }
 
     return options.map((option) => {
-        const optionIsSelected = includes(selectedOptions, option, optionsAreEqual);
+        const optionIsSelected = includes(selectedOptions, option, optionsAreEqualIgnoringCase);
 
         return ({
             ...option,
             disabled: option.disabled || !optionIsSelected,
         });
     });
+}
+
+export function getValueAsStringArray(value: Value | undefined): string[] {
+    if (Array.isArray(value)) {
+        return value;
+    }
+    if (value) {
+        return [value];
+    }
+    return [];
 }
 
 export function findOptionByValue<T extends HasValue>(
@@ -79,6 +96,14 @@ export function findOptionsByValue<T extends HasValue>(
     );
 }
 
+export function findOptionsByValueInOrder<T extends HasValue>(
+    options: T[],
+    searchValue?: Value | undefined,
+): T[] {
+    const values = [...new Set(getValueAsStringArray(searchValue))];
+    return values.flatMap((value) => findOptionByValue(options, value) ?? []);
+}
+
 export function createCustomOption<T extends { value: string; label?: string }>(
     value: string,
     label?: string,
@@ -99,7 +124,7 @@ export function getDefaultOptions<T extends { value: string, label?: string, dis
     }
 
     if (defaultOptions === undefined && !multiselect && forceSelectDefaultOption) {
-        defaultOptions = [options.find(isOptionEnabled) ?? createCustomOption('', '')];
+        defaultOptions = options.filter(isOptionEnabled).slice(0, 1);
     }
 
     return defaultOptions;
@@ -113,16 +138,6 @@ export function getValueAsString(value: Value | undefined): string {
     return Array.isArray(value) ? value[0] : value ?? '';
 }
 
-export function getValueAsStringArray(value: Value | undefined): string[] {
-    if (Array.isArray(value)) {
-        return value;
-    }
-    if (value) {
-        return [value];
-    }
-    return [];
-}
-
 export function isOptionSelected<T extends HasValue>(
     option: T,
     selectedOptions: T[] | undefined,
@@ -131,7 +146,7 @@ export function isOptionSelected<T extends HasValue>(
         return false;
     }
 
-    return includes(selectedOptions, option, optionsAreEqual);
+    return includes(selectedOptions, option, optionsAreEqualIgnoringCase);
 }
 
 export function getNewOptionSelection<T extends HasValue>(
