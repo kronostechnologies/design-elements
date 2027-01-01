@@ -1789,7 +1789,7 @@ __metadata:
     "@svgr/webpack": "npm:8.1.0"
     "@swc/core": "npm:1.16.30"
     "@swc/jest": "npm:0.2.39"
-    "@tanstack/react-table": "npm:8.21.3"
+    "@tanstack/react-table": "npm:9.3.8"
     "@testing-library/dom": "npm:10.4.2"
     "@testing-library/jest-dom": "npm:8.0.0"
     "@testing-library/react": "npm:16.3.3"
@@ -4509,22 +4509,48 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tanstack/react-table@npm:8.21.3":
-  version: 8.21.3
-  resolution: "@tanstack/react-table@npm:8.21.3"
+"@tanstack/react-store@npm:^0.11.4":
+  version: 0.11.4
+  resolution: "@tanstack/react-store@npm:0.11.4"
   dependencies:
-    "@tanstack/table-core": "npm:8.21.3"
+    "@tanstack/store": "npm:0.11.3"
+    use-sync-external-store: "npm:^1.6.0"
   peerDependencies:
-    react: ">=16.8"
-    react-dom: ">=16.8"
-  checksum: 10c0/85d1d0fcb690ecc011f68a5a61c96f82142e31a0270dcf9cbc699a6f36715b1653fe6ff1518302a6d08b7093351fc4cabefd055a7db3cd8ac01e068956b0f944
+    "@types/react": "*"
+    react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+    react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+  peerDependenciesMeta:
+    "@types/react":
+      optional: true
+  checksum: 10c0/d2fc2abae241625b78d61ea778894ad045088fe15362fbff0af75be7e13cbb677b05229e21f83c321ed1e32ac0cce9bbfcce8e28f957bda5e46c3bc76e6f8f7e
   languageName: node
   linkType: hard
 
-"@tanstack/table-core@npm:8.21.3":
-  version: 8.21.3
-  resolution: "@tanstack/table-core@npm:8.21.3"
-  checksum: 10c0/40e3560e6d55e07cc047024aa7f83bd47a9323d21920d4adabba8071fd2d21230c48460b26cedf392588f8265b9edc133abb1b0d6d0adf4dae0970032900a8c9
+"@tanstack/react-table@npm:9.3.8":
+  version: 9.3.8
+  resolution: "@tanstack/react-table@npm:9.3.8"
+  dependencies:
+    "@tanstack/react-store": "npm:^0.11.4"
+    "@tanstack/table-core": "npm:9.3.8"
+  peerDependencies:
+    react: ">=18"
+  checksum: 10c0/33e52978f82757fc0e83e5adda7f92943778cd34f0fda45b4a1397035c9e2740273d54cf312f65b1b664179907f617523f682e7fad2f6e3d7a563bea2581f1d1
+  languageName: node
+  linkType: hard
+
+"@tanstack/store@npm:0.11.3, @tanstack/store@npm:^0.11.3":
+  version: 0.11.3
+  resolution: "@tanstack/store@npm:0.11.3"
+  checksum: 10c0/4a3ca3c4e3b4eb93b9683cb154ac8f51fbd18cef5a8e30b1f246bbf8e3a44d8f2918f7e844d5e62a6c814b0a2ef9d4e97abff232f55445a41c618aca371984db
+  languageName: node
+  linkType: hard
+
+"@tanstack/table-core@npm:9.3.8":
+  version: 9.3.8
+  resolution: "@tanstack/table-core@npm:9.3.8"
+  dependencies:
+    "@tanstack/store": "npm:^0.11.3"
+  checksum: 10c0/28eb056ff9296b5a3a1757f1d1f21e70398b4a7bc01ca92794a16bcdb4a32f1a90db44e2b3f6f5d934b5cc9d94ac611a662af8d2bfb5a7e3528d2613042d29d5
   languageName: node
   linkType: hard
 
@@ -14637,6 +14663,15 @@ __metadata:
     punycode: "npm:^1.4.1"
     qs: "npm:^6.12.3"
   checksum: 10c0/cc93405ae4a9b97a2aa60ca67f1cb1481c0221cb4725a7341d149be5e2f9cfda26fd432d64dbbec693d16593b68b8a46aad8e5eab21f814932134c9d8620c662
+  languageName: node
+  linkType: hard
+
+"use-sync-external-store@npm:^1.6.0":
+  version: 1.7.0
+  resolution: "use-sync-external-store@npm:1.7.0"
+  peerDependencies:
+    react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+  checksum: 10c0/6bae7cb778ce611131ec830c4e469fbc2872acefc25d2e4cf1c28b8628690689770742a9f2f0642c95134f9c77041fee60f0352f81ca43f96643b0ed01774726
   languageName: node
   linkType: hard
 
